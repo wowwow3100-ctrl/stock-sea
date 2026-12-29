@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><base href="../"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>旺來群島｜學員版</title><meta name="description" content="十座島的 3D 航海小遊戲：開船、靠岸、讀課程卡、過挑戰、蓋印章。工具介紹，並非投資建議。"><meta property="og:type" content="website"><meta property="og:site_name" content="旺來群島"><meta property="og:locale" content="zh_TW"><meta property="og:title" content="旺來群島｜學員版"><meta property="og:description" content="十座島的 3D 航海小遊戲：開船、靠岸、讀課程卡、過挑戰、蓋印章。工具介紹，並非投資建議。"><meta property="og:url" content="https://wowwow3100-ctrl.github.io/stock-sea/vip/"><meta property="og:image" content="https://wowwow3100-ctrl.github.io/stock-sea/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="旺來群島：一艘小帆船航向島嶼"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="旺來群島｜學員版"><meta name="twitter:description" content="十座島的 3D 航海小遊戲：開船、靠岸、讀課程卡、過挑戰、蓋印章。工具介紹，並非投資建議。"><meta name="twitter:image" content="https://wowwow3100-ctrl.github.io/stock-sea/og.jpg"><link rel="canonical" href="https://wowwow3100-ctrl.github.io/stock-sea/vip/"><style>html,body{margin:0;height:100%;background:#1d3a4f}[hidden]{display:none!important}</style></head><body><title>旺來群島</title>
+<meta name="claude:search" content="旺來群島是一款 3D 航海小遊戲：開著帆船在十座島之間航行，靠岸讀課程卡、答題蓋印章，用來複習台股生命線課程的觀念。畫面是寫實的海面與島嶼，有木棧碼頭、石門、海防砲台和三桅大帆船，可以換船、收集成就、上排行榜，也能看到同時在線的其他船。工具介紹，並非投資建議。">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1032,6 +1033,13 @@ footer{border-top:1px solid var(--hair);padding-top:20px;font-size:13px;color:va
 .sp-ev .sp-tsu{margin:0;flex:1 1 0;min-width:0;flex-direction:column;align-items:center;gap:1px;padding:7px 6px}
 .sp-met{border-color:rgba(255,132,92,.7);background:rgba(255,110,64,.16)}
 .sp-met:hover{background:rgba(255,110,64,.3)}
+
+/* v37: the opening screen stands in front of a picture of the harbour (the plain sunset stays underneath until it has loaded) */
+.ld.pic{background:linear-gradient(180deg,rgba(246,226,196,.80) 0%,rgba(240,205,165,.38) 19%,rgba(24,48,64,.28) 44%,rgba(13,30,42,.88) 100%),var(--ld-pic) center/cover no-repeat,#1d3a4f}
+.ld.pic .ld-sky,.ld.pic .ld-boat{display:none}
+.ld.pic .ld-in{background:rgba(8,22,30,.66)}
+.ld.pic .ld-lv li{background:rgba(8,22,30,.62)}
+.ld.pic .ld-sea{display:none}
 </style>
 
 <header class="hero" id="hero">
@@ -3036,6 +3044,7 @@ function buildIsland(k){
     coastAt: th => coasts[((Math.round(th / (Math.PI * 2) * 24) % 24) + 24) % 24],
     at: (x, z) => new THREE.Vector3(x, islandH(k, cx + x, cz + z, 6), z)};
   isl.mesh = mesh; mesh.userData.isl = k; isl.keep = [];
+  smSite(isl);            /* the coast battery books its ground before anything is planted */
   decorate(isl);
   buildPier(isl);
   landmark(isl);
@@ -3181,7 +3190,7 @@ function decorate(isl){
     isl.upd = (dt, t) => { const a = fg.attributes.position; for (let k = 0; k < a.count; k++){ const x = base[k * 3]; a.setZ(k, Math.sin(t * 3.2 - x * .55) * .75 * (x / 11)); } a.needsUpdate = true; fg.computeVertexNormals(); };
   } else if (m === 'chest'){
     const ca = 2.6, cr = isl.coastAt(ca) * .55, cp = isl.at(Math.cos(ca) * cr, Math.sin(ca) * cr);
-    const g = new THREE.Group(); g.position.copy(cp); g.position.y -= .3; g.rotation.y = -ca + Math.PI / 2; land.add(g); isl.keep.push([cp.x, cp.z, 7]);
+    const g = new THREE.Group(); g.position.copy(cp); g.position.y -= .3; g.rotation.y = -ca + Math.PI / 2; land.add(g); isl.keep.push([cp.x, cp.z, 7]); isl.chestG = g;
     const wood = M(L(.3, .17, .07)), gold = M(L(.95, .66, .12), {metalness: .8, roughness: .3}), lidM = M(L(.36, .21, .09));
     texTo('hull_d.jpg', true, [wood, lidM], 'map', m => { m.color.multiplyScalar(1.6); });
     const body = new THREE.Mesh(new THREE.BoxGeometry(5, 3, 3.4), wood); body.position.y = 1.5; g.add(body);
@@ -3246,15 +3255,15 @@ function buildPier(isl){
   g.position.set(b.c * mid, 0, b.s * mid); g.rotation.y = -b.th; isl.grp.add(g);
   const deck = new THREE.Mesh(uvScale(new THREE.BoxGeometry(len, .32, 3.2), len / 7, 1), pierWood); deck.position.y = 1.45; g.add(deck);
   const posts = []; for (let x = -len / 2 + .6; x <= len / 2 + .01; x += 3.4) for (const z of [-1.45, 1.45]) posts.push([x, -1.3, z]);
-  g.add(instancedAt(postGeo, pierPost, posts, len / 2 + 4));
-  g.add(instancedAt(bollGeo, pierPost, [[len / 2 - 2.6, 1.85, 1.3], [len / 2 - 9.5, 1.85, 1.3]], len / 2 + 2));
+  const postM = instancedAt(postGeo, pierPost, posts, len / 2 + 4), bollM = instancedAt(bollGeo, pierPost, [[len / 2 - 2.6, 1.85, 1.3], [len / 2 - 9.5, 1.85, 1.3]], len / 2 + 2);
+  g.add(postM); g.add(bollM);
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(.07, .09, 3.4, 8), pierPost); pole.position.set(len / 2 - .6, 3.2, -1.25); g.add(pole);
   const lm = new THREE.MeshBasicMaterial({color: L(1, .8, .5)}); lampMs.push(lm);
   const lamp = new THREE.Mesh(new THREE.SphereGeometry(.22, 12, 8), lm); lamp.position.set(len / 2 - .6, 4.95, -1.25); g.add(lamp);
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({map: softTex, color: L(1, .78, .45), transparent: true, depthWrite: false, ...ADD, opacity: 0}));
   halo.scale.set(3.4, 3.4, 1); halo.position.copy(lamp.position); g.add(halo); lampHalos.push(halo.material);
   shade(g, true, true); lamp.castShadow = false; halo.castShadow = false;
-  isl.pier = g;
+  isl.pier = g; isl.pierLen = len; isl.pierOld = [deck, postM, bollM, pole]; isl.pierLamp = lamp; isl.pierHalo = halo;
 }
 
 /* ---------- vegetation: instanced coconut palms and shrubs on the green slopes ---------- */
@@ -3336,16 +3345,16 @@ function plantIsland(isl){
      so every pass (view, reflection, shadow) can skip plants that are out of frame */
   const bs = new THREE.Sphere(new THREE.Vector3(0, 9, 0), isl.maxC + 22);
   const own = g => { const c = g.clone(); c.boundingSphere = bs.clone(); return c; };
-  isl.veg = [];
+  isl.veg = []; isl.palmPts = palms; isl.bushPts = bushes; isl.vegOld = [];
   if (palms.length){
     const tr = new THREE.InstancedMesh(own(PALM.trunk), trunkM, palms.length), cr = new THREE.InstancedMesh(own(PALM.crown), crownM, palms.length);
     palms.forEach(([x, h, z], j) => { const s = .8 + rnd() * .5; e.set((rnd() - .5) * .12, rnd() * Math.PI * 2, (rnd() - .5) * .12); q.setFromEuler(e); sc.set(s, s * (.9 + rnd() * .25), s); ps.set(x, h - .35, z); m4.compose(ps, q, sc); tr.setMatrixAt(j, m4); cr.setMatrixAt(j, m4); });
-    [tr, cr].forEach(m => { m.castShadow = true; m.receiveShadow = true; m.layers.set(1); isl.land.add(m); isl.veg.push(m); });
+    [tr, cr].forEach(m => { m.castShadow = true; m.receiveShadow = true; m.layers.set(1); isl.land.add(m); isl.veg.push(m); isl.vegOld.push(m); });
   }
   if (bushes.length){
     const bu = new THREE.InstancedMesh(own(PALM.bush), bushM, bushes.length);
     bushes.forEach(([x, h, z], j) => { const s = .8 + rnd() * 1.1; e.set(0, rnd() * Math.PI * 2, 0); q.setFromEuler(e); sc.set(s * (.8 + rnd() * .5), s * (.55 + rnd() * .35), s * (.8 + rnd() * .5)); ps.set(x, h - .15, z); m4.compose(ps, q, sc); bu.setMatrixAt(j, m4); });
-    bu.castShadow = true; bu.receiveShadow = true; bu.layers.set(1); isl.land.add(bu); isl.veg.push(bu);
+    bu.castShadow = true; bu.receiveShadow = true; bu.layers.set(1); isl.land.add(bu); isl.veg.push(bu); isl.vegOld.push(bu);
   }
 }
 
@@ -3561,10 +3570,12 @@ function label3(text, w, h, opt){
 function pierGate(isl){
   const b = BERTH[isl.i], d = ISL[isl.i], g = new THREE.Group(), r = b.p0 + 2;
   g.position.set(b.c * r, 0, b.s * r); g.rotation.y = -b.th; isl.grp.add(g);
-  [-2.6, 2.6].forEach(z => { const p = new THREE.Mesh(new THREE.CylinderGeometry(.28, .34, 8.4, 10), LM.wood); p.position.set(0, 4.2, z); g.add(p); });
-  const beam = new THREE.Mesh(new THREE.BoxGeometry(.5, .5, 7.2), LM.wood); beam.position.set(0, 8.2, 0); g.add(beam);
+  const old = [];
+  [-2.6, 2.6].forEach(z => { const p = new THREE.Mesh(new THREE.CylinderGeometry(.28, .34, 8.4, 10), LM.wood); p.position.set(0, 4.2, z); g.add(p); old.push(p); });
+  const beam = new THREE.Mesh(new THREE.BoxGeometry(.5, .5, 7.2), LM.wood); beam.position.set(0, 8.2, 0); g.add(beam); old.push(beam);
   const sign = label3(d.n + ' ' + d.name, 7, 1.9, {size: .5}); sign.position.set(.3, 6.8, 0); sign.rotation.y = Math.PI / 2; g.add(sign);
   shade(g, true, true); sign.castShadow = false;
+  isl.gateG = g; isl.gateOld = old; isl.gateSign = sign;
 }
 function landmark(isl){
   pierGate(isl);
@@ -5829,12 +5840,15 @@ function scanIsland(isl){
     if (s < nS && rnd() < .4){ push(veg, SCAN.shrubs[Math.floor(rnd() * SCAN.shrubs.length)], [x, h - .15, z, rnd() * 6.283, 1.5 + rnd() * 1.4]); s++; }
     else if (f < nF){ const c = 1 + Math.floor(rnd() * 3); for (let j = 0; j < c; j++){ const fx = x + (rnd() - .5) * 2.4, fz = z + (rnd() - .5) * 2.4; push(veg, SCAN.ferns[Math.floor(rnd() * SCAN.ferns.length)], [fx, H(fx, fz) - .05, fz, rnd() * 6.283, 2.6 + rnd() * 2.2]); } f++; }
   }
-  Object.keys(veg).forEach(n => { const m = scanInst(isl.land, n, veg[n], R, gt); if (m){ m.layers.set(1); m.castShadow = false; if (isl.veg) isl.veg.push(m); } });
+  /* undergrowth is the heaviest thing on an island and a speck from the next one: smVegLod thins it with distance */
+  isl.scanVeg = [];
+  Object.keys(veg).forEach(n => { const m = scanInst(isl.land, n, veg[n], R, gt); if (m){ m.layers.set(1); m.castShadow = false; isl.scanVeg.push({m, n: veg[n].length, fern: /^fern/.test(n)}); } });
   /* 4. cargo on the pier, by the name gate */
   const pg = new THREE.Group(), r0 = b.p0 + 5; pg.position.set(b.c * r0, 1.61, b.s * r0); pg.rotation.y = -b.th; isl.grp.add(pg);
   [['wine_barrel_01', 0, 0, 1.05, 1.5], ['wooden_barrels_01_barrel02', 1.25, .15, 1.0, 1.5], ['wine_barrel_01', .6, 0, .25, 1.45, 1.35], ['wooden_crate_02', -1.5, 0, -.95, 1.3], ['wooden_crate_01', 3.2, 0, -1.0, 1.4], ['wooden_crate_01', 3.25, .5, -1.02, 1.25]].forEach(([n, x, y, z, s, lift], i) => {
     if (!SCAN.geo[n]) return; const m = new THREE.Mesh(SCAN.geo[n], SCAN.mat[n]); m.scale.setScalar(s); m.position.set(x, lift || y, z); m.rotation.y = i * 1.3 + k; m.castShadow = true; m.receiveShadow = true; pg.add(m);
   });
+  isl.cargoG = pg; if (isl.sm) pg.visible = false;   /* the model library brings its own cargo */
   isl.scan = true;
 }
 frameHooks.push(() => {
@@ -6109,6 +6123,324 @@ frameHooks.push((dt) => {
     const sq = p.how === 'h' ? 1 + Math.sin(t * 2.2) * .03 : 1; p.m.scale.set(p.sc, p.sc * sq, p.sc);
   }
 });
+/* ================= model library (StyleMatrix) =================
+   The islands no longer build their props out of boxes and tubes. Every tree, rock, pier, lamp, gate, tower, cannon, barrel,
+   crate, chest, buoy and ship is taken from the model library by its role name (Semantic ID), so a better model in the same
+   library cell replaces the old one here without touching this code. The pack is data only (quantised geometry + WebP
+   textures, written by tools/sm_export.mjs) and optional: if it does not arrive the islands keep their plain look. */
+const SM = {ready: false, dead: false, lite: false, m: {}, mat: {}, files: {}, base: '', env: null, from: null, lamps: [], buoys: [], ships: [], n: 0};
+const SM_ROLE = {palm: 'Nature_Tree_02', tall: 'Nature_Tree_01', herb: 'Nature_Bush_01', shrub: 'Nature_Bush_01~nature', rock: 'Nature_Rock_01', cliff: 'Nature_Rock_01~nature',
+  pierA: 'Building_House_01', pierB: 'Building_House_02', tower: 'Building_Tower_01', gate: 'Building_Gate_01', wall: 'Building_Wall_01',
+  barrel: 'Prop_Barrel_01', crate: 'Prop_Crate_01', chest: 'Prop_Chest_01', lamp: 'Prop_Lamp_01', buoy: 'Prop_Flag_01', cannon: 'Weapon_Turret_01', ship: 'Vehicle_Main_01'};
+function smLoad(base, done){
+  SM.base = base;
+  try { SM.lite = SM.lite || (typeof isTouch === 'function' && isTouch()) || (navigator.deviceMemory > 0 && navigator.deviceMemory <= 4); } catch (e) {}
+  const dec = (b, T) => { const bin = atob(b), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new T(u.buffer); };
+  const texes = {}, tex = (f, srgb) => { if (!f) return null; if (!texes[f]){ const t = TL.load(base + f); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ANISO; t.flipY = false; if (srgb) t.encoding = THREE.sRGBEncoding; texes[f] = t; } return texes[f]; };
+  fetch(base + 'pack.json').then(r => r.ok ? r.json() : Promise.reject(r.status)).then(j => {
+    /* a soft sky for the metal and the wet wood to mirror; its strength follows the daylight (smTick) */
+    try {
+      const sc = new THREE.Scene(), pm = new THREE.PMREMGenerator(renderer), sg = new THREE.SphereGeometry(40, 32, 24), sp = sg.attributes.position, col = [];
+      const mix = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+      for (let k = 0; k < sp.count; k++){ const y = sp.getY(k) / 40, u = ss(0, .75, y), g = ss(-.1, .03, y); col.push(mix(.10, mix(.80, .30, u), g), mix(.17, mix(.82, .48, u), g), mix(.20, mix(.80, .82, u), g)); }
+      sg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      sc.add(new THREE.Mesh(sg, new THREE.MeshBasicMaterial({vertexColors: true, side: THREE.BackSide, depthWrite: false})));
+      SM.env = pm.fromScene(sc, .03).texture; pm.dispose();
+    } catch (e) { SM.env = null; }
+    Object.keys(j.mats).forEach(n => {
+      const d = j.mats[n], lite = SM.lite, metal = !lite && d.mf > 0 && !!d.o;
+      /* phones take the half-size colour maps and leave the normal and roughness maps on the server: a third of the download, a quarter of the memory */
+      const m = new THREE.MeshStandardMaterial({map: tex(lite && d.s ? d.s : d.b, true), normalMap: lite ? null : tex(d.n), roughnessMap: lite ? null : tex(d.o), metalnessMap: metal ? tex(d.o) : null, roughness: lite ? .88 : 1, metalness: metal ? 1 : 0,
+        side: d.ds ? THREE.DoubleSide : THREE.FrontSide, alphaTest: d.at || 0, envMap: SM.env, envMapIntensity: 1});
+      if (d.e){ m.emissiveMap = tex(d.e, true); m.emissive = new THREE.Color(0, 0, 0); }
+      if (d.glass){ m.transparent = true; m.opacity = .4; m.alphaTest = 0; m.depthWrite = false; m.metalness = 0; m.metalnessMap = null; m.roughness = .15; m.roughnessMap = null; }
+      m.userData.sm = n; SM.mat[n] = m; SM.files[n] = d;
+    });
+    Object.keys(j.models).forEach(id => {
+      const d = j.models[id], mn = d.min, ex = d.size;
+      const parts = d.parts.map(p => {
+        const q = dec(p.p, Int16Array), P = new Float32Array(q.length), uq = dec(p.u, Uint16Array), U = new Float32Array(uq.length), ub = p.ub, g = new THREE.BufferGeometry();
+        for (let k = 0; k < q.length; k++) P[k] = mn[k % 3] + (q[k] + 32767) / 65534 * ex[k % 3];
+        for (let k = 0; k < uq.length; k += 2){ U[k] = ub[0] + uq[k] / 65535 * (ub[2] - ub[0]); U[k + 1] = ub[1] + uq[k + 1] / 65535 * (ub[3] - ub[1]); }
+        g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(dec(p.n, Int8Array), 3, true)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2));
+        g.setIndex(new THREE.BufferAttribute(dec(p.i, p.i32 ? Uint32Array : Uint16Array), 1)); g.computeBoundingBox(); g.computeBoundingSphere();
+        return {geo: g, mat: SM.mat[p.m], name: p.m};
+      });
+      SM.m[id] = {id, parts, size: ex, min: mn, real: d.real, a: d.a || {}, tris: d.tris};
+    });
+    SM.from = j.from; SM.n = Object.keys(SM.m).length; SM.ready = SM.n > 0; if (done) done(true);
+  }).catch(() => { SM.dead = true; if (done) done(false); });
+}
+/* one model as ordinary meshes (they share geometry and material with every other copy) */
+function smObj(id, s, shadow){
+  const d = SM.m[id], g = new THREE.Group(); if (!d) return g;
+  d.parts.forEach(p => { const m = new THREE.Mesh(p.geo, p.mat); m.castShadow = shadow !== false; m.receiveShadow = true; m.userData.part = p.name; g.add(m); });
+  if (s) g.scale.setScalar(s); g.userData.sm = id; return g;
+}
+/* many copies as instanced meshes, one per material. list: [x, y, z, rotY, scale, tiltX, tiltZ, stretchY] in the parent's own space */
+function smInst(parent, id, list, sphere, tint){
+  const d = SM.m[id], out = []; if (!d || !list.length) return out;
+  const o = new THREE.Object3D(), c = new THREE.Color();
+  d.parts.forEach(p => {
+    const g = p.geo.clone(); g.boundingSphere = sphere.clone();
+    const m = new THREE.InstancedMesh(g, p.mat, list.length);
+    list.forEach((v, i) => { o.position.set(v[0], v[1], v[2]); o.rotation.set(v[5] || 0, v[3] || 0, v[6] || 0); o.scale.set(v[4], v[4] * (v[7] || 1), v[4]); o.updateMatrix(); m.setMatrixAt(i, o.matrix);
+      if (tint){ const j = .88 + ((i * 37) % 10) * .026; c.setRGB(j * tint[0], j * tint[1], j * tint[2]); m.setColorAt(i, c); } });
+    m.castShadow = true; m.receiveShadow = true; parent.add(m); out.push(m);
+  });
+  return out;
+}
+/* ================= islands dressed from the model library =================
+   smSite books the ground for the coast battery while an island is being built; smIsland swaps the hand-built palms, bushes,
+   pier, lamp and gate for library models and adds the battery, cargo, crags and a channel buoy; smTick keeps the light,
+   the level of detail and the ships going. Nothing here touches saves, lessons or scores. */
+const SM_OFF = /[?&]models=0\b/.test(location.search) || !!(navigator.connection && navigator.connection.saveData);
+function smH(k, x, z){ const wx = POS[k][0] + x, wz = POS[k][1] + z; let h = islandH(k, wx, wz, 6); const n = tfbm(wx * .15, wz * .15, 4); return h + sstep(2.5, 5, h + (n - .5) * 4) * 1.3 * (tfbm(wx * .3 + 5, wz * .3 + 9, 3) - .32); }
+function smSite(isl){
+  const k = isl.i, b = BERTH[k], H = (x, z) => islandH(k, POS[k][0] + x, POS[k][1] + z, 6);
+  let best = null;
+  for (const sd of [1, -1]) for (let da = .7; da <= 2.45; da += .1){
+    const a = b.th + sd * da, rc = isl.coastAt(a);
+    for (let r = rc - 6; r > rc - 26; r -= 2){
+      const x = Math.cos(a) * r, z = Math.sin(a) * r, h = H(x, z); if (h < 1.3 || h > 6.5) continue;
+      const sl = Math.max(Math.abs(H(x + 4, z) - H(x - 4, z)), Math.abs(H(x, z + 4) - H(x, z - 4))) / 8; if (sl > .24) continue;
+      if (Math.hypot(x - isl.pad.x, z - isl.pad.z) < isl.pad.r + 14) continue;
+      const sc = Math.abs(da - 1.1) * 1.5 + sl * 6 + Math.abs(h - 2.6) * .25;
+      if (!best || sc < best.sc) best = {sc, x, z, h, a, sd};
+    }
+  }
+  isl.fort = best; if (best) isl.keep.push([best.x, best.z, 9]);
+}
+/* many copies from ready-made matrices (pier sections need a stretch along one axis only) */
+function smInstM(parent, id, mats, sphere){
+  const d = SM.m[id], out = []; if (!d || !mats.length) return out;
+  d.parts.forEach(p => { const g = p.geo.clone(); g.boundingSphere = sphere.clone(); const m = new THREE.InstancedMesh(g, p.mat, mats.length); mats.forEach((x, i) => m.setMatrixAt(i, x)); m.castShadow = true; m.receiveShadow = true; parent.add(m); out.push(m); });
+  return out;
+}
+/* which way a wheeled gun points: the barrel overhangs the carriage at the muzzle end */
+function smMuzzle(d){
+  if (d.fz) return d.fz; let z0 = 1e9, z1 = -1e9; const lowY = d.min[1] + d.size[1] * .3;
+  d.parts.forEach(p => { const P = p.geo.attributes.position; for (let i = 0; i < P.count; i++) if (P.getY(i) < lowY){ const z = P.getZ(i); if (z < z0) z0 = z; if (z > z1) z1 = z; } });
+  return (d.fz = (d.min[2] + d.size[2] - z1) >= (z0 - d.min[2]) ? 1 : -1);
+}
+/* the gaps in a tower's parapet, as angles in the model's own space, so the guns can look out through them */
+function smCrenels(d){
+  if (d.cren) return d.cren;
+  const top = (d.a.top || d.size[1] * .85) + d.size[1] * .02, NB = 72, bins = new Float32Array(NB), Rr = Math.max(d.size[0], d.size[2]) / 2;
+  d.parts.forEach(p => {
+    const P = p.geo.attributes.position, I = p.geo.index;
+    for (let t = 0; t < I.count; t += 3){
+      let lo = 9, hi = -9, y = 0, r = 0;
+      for (let c = 0; c < 3; c++){ const v = I.getX(t + c), x = P.getX(v), z = P.getZ(v), a = Math.atan2(z, x); lo = Math.min(lo, a); hi = Math.max(hi, a); y = Math.max(y, P.getY(v)); r += Math.hypot(x, z) / 3; }
+      if (y < top || r < Rr * .45 || hi - lo > 2) continue;
+      for (let a = lo; a <= hi + 1e-4; a += 6.2832 / NB * .5){ const bi = ((Math.round(a / 6.2832 * NB) % NB) + NB) % NB; bins[bi] = Math.max(bins[bi], y - top); }
+    }
+  });
+  const mx = Math.max.apply(null, bins), out = [];
+  if (mx > d.size[1] * .03){
+    let s0 = -1; for (let i = 0; i < NB; i++) if (bins[i] >= mx * .5){ s0 = i; break; }
+    if (s0 >= 0) for (let i = 1, run = -1; i <= NB; i++){ const bi = (s0 + i) % NB, gap = bins[bi] < mx * .5; if (gap && run < 0) run = i; if (!gap && run >= 0){ if (i - run >= 2) out.push((s0 + (run + i - 1) / 2) / NB * 6.2832); run = -1; } }
+  }
+  return (d.cren = out);
+}
+function smIsland(isl){
+  const k = isl.i, b = BERTH[k], rnd = mulberry(k * 7919 + 31), land = isl.land, f = isl.fort, th = ITH[k] || ITH[0];
+  const sph = new THREE.Sphere(new THREE.Vector3(0, 8, 0), isl.maxC + 34), has = r => !!SM.m[SM_ROLE[r]], M = r => SM.m[SM_ROLE[r]];
+  const S = isl.sm = {near: [], far: [], herb: [], small: [], pier: [], on: null};
+  const clearOf = (x, z, pad) => !(f && Math.hypot(x - f.x, z - f.z) < 7 + pad);
+  /* ---- 1. trees: every palm becomes a library tree, three in four the broad one, the rest the tall one ---- */
+  if (has('palm') && isl.palmPts){
+    (isl.vegOld || []).forEach(m => { m.visible = false; land.remove(m); const i = isl.veg.indexOf(m); if (i >= 0) isl.veg.splice(i, 1); });
+    const lists = {palm: [], tall: []};
+    isl.palmPts.forEach(([x, h, z]) => { if (!clearOf(x, z, 1)) return; const tall = has('tall') && rnd() < .27, s = tall ? 1.25 + rnd() * .5 : 1.75 + rnd() * .75; lists[tall ? 'tall' : 'palm'].push([x, h - .3, z, rnd() * 6.2832, s, (rnd() - .5) * .13, (rnd() - .5) * .13, .92 + rnd() * .2]); });
+    /* young palms among the undergrowth, so the slopes are not bare where the round bushes used to be */
+    (isl.bushPts || []).forEach(([x, h, z], j) => { if (j % 7 === 3 && h < 16 && clearOf(x, z, 1)) lists.palm.push([x, h - .25, z, rnd() * 6.2832, 1 + rnd() * .5, (rnd() - .5) * .1, (rnd() - .5) * .1, .9 + rnd() * .2]); });
+    ['palm', 'tall'].forEach(r => {
+      const id = SM_ROLE[r], idF = SM.m[id + '@far'] ? id + '@far' : id;
+      const tn = r === 'palm' ? [1, .94, .82] : [.97, .92, .82];      /* a little sun in the bark and the fronds */
+      smInst(land, id, lists[r], sph, tn).forEach(m => { m.layers.set(1); S.near.push(m); });
+      smInst(land, idF, lists[r], sph, tn).forEach(m => { m.layers.set(1); m.castShadow = false; S.far.push(m); });
+    });
+  }
+  /* ---- 2. ground plants where the round bushes were: broad-leaf clumps and a few shrubs ---- */
+  if (isl.bushPts && (has('herb') || has('shrub'))){
+    const hp = Object.keys(SM.m).filter(n => n.indexOf(SM_ROLE.herb + '#') === 0), sp = Object.keys(SM.m).filter(n => n.indexOf(SM_ROLE.shrub + '#') === 0), L = {};
+    const gt = [Math.min(1.25, .7 + .3 * th.g[0]), Math.min(1.3, .7 + .3 * th.g[1]), Math.min(1.25, .7 + .3 * th.g[2])];
+    isl.bushPts.forEach(([x, h, z], j) => {
+      if (!clearOf(x, z, 1)) return;
+      if (j % 7 === 3) return;
+      if (sp.length && j % 4 === 0){ const id = sp[Math.floor(rnd() * sp.length)]; (L[id] = L[id] || []).push([x, h - .1, z, rnd() * 6.2832, 6 + rnd() * 3.6]); }
+      else if (hp.length && j % 3 !== 2){ const n = 2 + Math.floor(rnd() * 2); for (let q = 0; q < n; q++){ const id = hp[Math.floor(rnd() * hp.length)], px = x + (rnd() - .5) * 2.2, pz = z + (rnd() - .5) * 2.2; (L[id] = L[id] || []).push([px, smH(k, px, pz) - .06, pz, rnd() * 6.2832, 5 + rnd() * 3.4]); } }
+    });
+    Object.keys(L).forEach(id => smInst(land, id, L[id], sph, gt).forEach(m => { m.layers.set(1); m.castShadow = false; S.herb.push(m); }));
+  }
+  /* ---- 3. the pier: library sections laid end to end, deck at the old deck's height so the berth still fits ---- */
+  if (has('pierA') && isl.pier && isl.pierOld){
+    const A = M('pierA'), B = M('pierB') || A, len = isl.pierLen, n = Math.max(2, Math.round(len / 4.4)), step = len / n, WD = 3.2, lists = {}, m4 = new THREE.Matrix4(), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2);
+    for (let i = 0; i < n; i++){
+      const useA = i === n - 1 || i % 3 === 1, d = useA ? A : B, id = SM_ROLE[useA ? 'pierA' : 'pierB'], s = WD / d.size[0], deck = (d.a.top || d.size[1] * .75) * s;
+      m4.compose(new THREE.Vector3(-len / 2 + step * (i + .5), 1.61 - deck, 0), q, new THREE.Vector3(s, s, s * step / (d.size[2] * s) * 1.02));
+      (lists[id] = lists[id] || []).push(m4.clone());
+    }
+    const ps = new THREE.Sphere(new THREE.Vector3(0, 1, 0), len / 2 + 8);
+    Object.keys(lists).forEach(id => smInstM(isl.pier, id, lists[id], ps).forEach(m => { m.layers.set(1); S.pier.push(m); }));
+    if (has('lamp')){
+      const d = M('lamp'), s = 4.3 / d.size[1], lp = smObj(SM_ROLE.lamp, s), gl = d.a.yr && d.a.yr.street_lamp_01_glass, ly = 1.61 + (gl ? (gl[1] + gl[4]) / 2 : d.size[1] * .86) * s;
+      lp.position.set(len / 2 - .7, 1.61, -1.2); isl.pier.add(lp); S.small.push(lp);
+      isl.pierLamp.position.set(len / 2 - .7, ly, -1.2); isl.pierLamp.scale.setScalar(.62); isl.pierHalo.position.copy(isl.pierLamp.position);
+    }
+  }
+  /* ---- 4. the harbour gate: a stone gate from the fort set carries the island's name ---- */
+  if (has('gate') && isl.gateG){
+    const d = M('gate'), s = 7.4 / d.size[2], g = smObj(SM_ROLE.gate, s); g.position.set(0, -.75, 0); isl.gateG.add(g);
+    isl.gateOld.forEach(m => { m.visible = false; });
+    const lo = (d.a.under || d.size[1] * .6) * s, hi = (d.a.top || d.size[1] * .82) * s, sg = isl.gateSign, k2 = Math.min(1, (hi - lo - .25) / 1.9);
+    sg.scale.setScalar(Math.max(.6, k2)); sg.position.set(d.size[0] / 2 * s + .07, -.75 + (lo + hi) / 2, 0);
+  }
+  /* ---- 5. cargo on the pier by the gate ---- */
+  if (has('barrel') || has('crate')){
+    const pg = new THREE.Group(), r0 = b.p0 + 5; pg.position.set(b.c * r0, 1.61, b.s * r0); pg.rotation.y = -b.th; isl.grp.add(pg); S.small.push(pg);
+    const put = (r, x, y, z, sz, ry, rx) => { if (!has(r)) return 0; const d = M(r), s = sz / d.size[1], o = smObj(SM_ROLE[r], s); o.position.set(x, y, z); o.rotation.set(rx || 0, ry + k, 0); pg.add(o); return d.size[1] * s; };
+    put('barrel', 0, 0, 1.05, 1.3, .4); put('barrel', 1.2, 0, 1.0, 1.42, 2.1); put('barrel', -1.05, 0, 1.08, 1.12, 3.9);
+    const c1 = put('crate', 3.2, 0, -1.0, .62, .15); put('crate', 3.25, c1, -1.02, .55, .5); put('crate', -1.5, 0, -.95, .58, 1.2);
+    put('chest', 1.85, 0, -1.02, .86, Math.PI / 2 + .25);
+    if (isl.cargoG) isl.cargoG.visible = false;
+  }
+  /* ---- 6. the coast battery: a round stone tower with guns looking out through the parapet ---- */
+  if (f && has('tower')){
+    const d = M('tower'), s = 9 / Math.max(d.size[0], d.size[2]), cr = smCrenels(d), sea = f.a, y0 = f.h - 1.2;
+    const rot = cr.length ? cr[0] - sea : 0;      /* turn the tower so one gap in the parapet faces straight out to sea */
+    const tw = smObj(SM_ROLE.tower, s); tw.position.set(f.x, y0, f.z); tw.rotation.y = rot; land.add(tw);
+    if (has('cannon')){
+      const c = M('cannon'), cs = 2.3 / c.size[2], fz = smMuzzle(c), py = y0 + (d.a.top || d.size[1] * .85) * s, pr = Math.max(d.size[0], d.size[2]) / 2 * s;
+      const gaps = cr.length ? cr.map(a => a - rot) : [sea, sea + 1.2, sea - 1.2], used = [];
+      [sea, sea + 1.05, sea - 1.05].forEach(w => {
+        let bestA = null, bd = 9; gaps.forEach(a => { const dd = Math.abs(wrapA(a - w)); if (dd < bd && used.indexOf(a) < 0){ bd = dd; bestA = a; } });
+        if (bestA === null || bd > .6) return; used.push(bestA);
+        const g = smObj(SM_ROLE.cannon, cs), rr = pr * .41; g.position.set(f.x + Math.cos(bestA) * rr, py, f.z + Math.sin(bestA) * rr); g.rotation.y = Math.PI / 2 - bestA + (fz < 0 ? Math.PI : 0); land.add(g); S.small.push(g);
+      });
+    }
+    if (has('barrel')){ const d2 = M('barrel'), o = smObj(SM_ROLE.barrel, 1.3 / d2.size[1]), a = sea + 2.4; o.position.set(f.x + Math.cos(a) * 5.6, smH(k, f.x + Math.cos(a) * 5.6, f.z + Math.sin(a) * 5.6) - .05, f.z + Math.sin(a) * 5.6); land.add(o); S.small.push(o); }
+  }
+  /* ---- 7. crags and boulders on the shore, in the island's own stone ---- */
+  if (has('cliff') || has('rock')){
+    const rt = [.55 + .45 * Math.min(1.6, th.r[0]), .55 + .45 * Math.min(1.6, th.r[1]), .55 + .45 * Math.min(1.6, th.r[2])].map(v => v * 1.05), cl = [], bo = [];
+    for (let t = 0, n = 0; t < 40 && n < 4; t++){
+      const a = rnd() * 6.2832; if (Math.abs(wrapA(a - b.th)) < .75 || (f && Math.abs(wrapA(a - f.a)) < .5)) continue;
+      const r = isl.coastAt(a) - 1 + rnd() * 3, x = Math.cos(a) * r, z = Math.sin(a) * r, s = 3 + rnd() * 1.9, h = Math.max(-.8, islandH(k, POS[k][0] + x, POS[k][1] + z, 6));
+      cl.push([x, h - .22 * s, z, rnd() * 6.2832, s, (rnd() - .5) * .16, (rnd() - .5) * .16]); n++;
+      for (let j = 0; j < 2; j++){ const a2 = a + (rnd() - .5) * .3, r2 = isl.coastAt(a2) + (rnd() - .55) * 6, bx = Math.cos(a2) * r2, bz = Math.sin(a2) * r2, bs = 1.2 + rnd() * 1.6; bo.push([bx, Math.max(-1, islandH(k, POS[k][0] + bx, POS[k][1] + bz, 6)) - .3 * bs, bz, rnd() * 6.2832, bs, (rnd() - .5) * .4, (rnd() - .5) * .4]); }
+    }
+    if (has('cliff')) smInst(land, SM_ROLE.cliff, cl, sph, rt).forEach(m => m.layers.set(1)); if (has('rock')) smInst(land, SM_ROLE.rock, bo, sph, rt).forEach(m => m.layers.set(1));
+  }
+  /* ---- the island with the big chest gets the library's chest, blown up to the same size ---- */
+  if (isl.chestG && has('chest')){
+    const d = M('chest'), s = 5 / d.size[2], o = smObj(SM_ROLE.chest, s); o.rotation.y = Math.PI / 2; isl.chestG.children.forEach(c => { if (c.isMesh) c.visible = false; }); isl.chestG.add(o);
+  }
+  /* ---- 8. a channel buoy off the pier head, on the side away from the berth ---- */
+  if (has('buoy')){
+    const d = M('buoy'), s = 5 / d.size[1], o = smObj(SM_ROLE.buoy, s, false), x = b.ax - b.tx * 15, z = b.az - b.tz * 15;
+    o.position.set(x, 0, z); scene.add(o); SM.buoys.push({o, x, z, dr: d.size[1] * s * .3, ph: k * 1.7});
+  }
+  smLod(isl, true);
+}
+/* detail follows distance: the island you are at gets the full trees, the library pier and the small props; islands across the
+   water keep light trees and the plain pier, which read the same from there. Low quality always takes the light set. */
+function smLod(isl, force){
+  const S = isl.sm; if (!S || !S.near) return;
+  const d = camera.position.distanceTo(isl.grp.position), hi = qIdx > 0, vis = d < 1300, near = vis && hi && d < isl.maxC + 150, sm = vis && d < isl.maxC + (hi ? 220 : 140), pr = vis && d < isl.maxC + (hi ? 240 : 150);
+  const st = (vis ? 1 : 0) + (near ? 2 : 0) + (sm ? 4 : 0) + (pr ? 8 : 0) + (hi ? 16 : 0);
+  if (!force && S.on === st) return; S.on = st;
+  S.near.forEach(m => { m.visible = near; }); S.far.forEach(m => { m.visible = vis && !near; }); S.herb.forEach(m => { m.visible = pr && hi; });
+  S.small.forEach(m => { m.visible = sm; });
+  if (S.pier.length){ S.pier.forEach(m => { m.visible = pr; }); (isl.pierOld || []).forEach(m => { m.visible = !pr; }); }
+}
+/* ---------- ships of the line: one at anchor off the home island, three on a slow patrol outside the ring of islands ---------- */
+function smShips(){
+  const idN = SM_ROLE.ship, idF = SM.m[idN + '@far'] ? idN + '@far' : idN, d = SM.m[idN]; if (!d) return;
+  const s = 19 / d.size[2], hull = d.a.yr && d.a.yr.ship_pinnace_hull, dr = (hull ? hull[4] * .52 : d.size[1] * .16) * s;
+  const mk = sc => { const g = new THREE.Group(), n = smObj(idN, s * sc), f = idF !== idN ? smObj(idF, s * sc, false) : null; g.add(n); if (f){ g.add(f); n.visible = false; } scene.add(g); return {o: g, n, f, L: 19 * sc * .42, W: 19 * sc * .13}; };
+  let R = 0; for (let k = 0; k < N; k++) if (islands[k]) R = Math.max(R, Math.hypot(POS[k][0] - CENTER[0], POS[k][1] - CENTER[1]) + islands[k].maxC + 36);
+  for (let j = 0; j < 3; j++) SM.ships.push(Object.assign(mk(1), {a: j * 2.094 + .6, R: R + j * 11, w: (j === 1 ? -1 : 1) * 2.6 / R, dr, ph: j * 2.3}));
+  const isl = islands[0];
+  if (isl){
+    const b = BERTH[0], sd = isl.fort ? -isl.fort.sd : 1; let a = b.th + sd * 1.0, r = isl.coastAt(a) + 34;
+    for (let t = 0; t < 8 && islandH(0, POS[0][0] + Math.cos(a) * r, POS[0][1] + Math.sin(a) * r, 4) > -3.6; t++) r += 6;
+    SM.ships.push(Object.assign(mk(.95), {fix: [POS[0][0] + Math.cos(a) * r, POS[0][1] + Math.sin(a) * r, a + Math.PI / 2 + .25], dr: dr * .95, ph: 5}));
+  }
+}
+/* dress the hand-built landmarks in the library's stone and timber, and trade the box chest for the real one */
+function smLandmarks(){
+  const again = (n, kind, rx, ry, srgb) => { if (SM.lite && kind !== 'b') return null; const f = SM.files[n] && (SM.lite && SM.files[n].s || SM.files[n][kind]); if (!f) return null; const t = TL.load(SM.base + f); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = ANISO; if (srgb) t.encoding = THREE.sRGBEncoding; return t; };
+  const st = again('modular_fort_01_wall_1', 'b', 2, 3, true);
+  if (st){ LM.stone.map = st; LM.stone.normalMap = again('modular_fort_01_wall_1', 'n', 2, 3); LM.stone.color.setRGB(.66, .66, .7); LM.stone.envMap = SM.env; LM.stone.needsUpdate = true; SM.mat.lmStone = LM.stone; }
+  const wd = again('modular_wooden_pier_planks', 'b', 1, 2, true);
+  if (wd){ LM.wood.map = wd; LM.wood.normalMap = again('modular_wooden_pier_planks', 'n', 1, 2); LM.wood.color.setRGB(1.25, 1.2, 1.1); LM.wood.needsUpdate = true; }
+}
+/* the crowns move in the wind: only the part of a tree above its trunk, a little, each tree out of step with its neighbour */
+function smSway(){
+  [[SM_ROLE.palm, 'quiver_tree_02', .58], [SM_ROLE.tall, 'quiver_tree_01_leaf', .7]].forEach(([id, mn, f]) => {
+    const d = SM.m[id], m = SM.mat[mn]; if (!d || !m) return; const y0 = (d.min[1] + d.size[1] * f).toFixed(3);
+    m.onBeforeCompile = sh => {
+      sh.uniforms.uTime = U.uTime;
+      sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+  #ifdef USE_INSTANCING
+  float swPh = instanceMatrix[3].x * .37 + instanceMatrix[3].z * .23;
+  #else
+  float swPh = 0.0;
+  #endif
+  float swK = max(0.0, transformed.y - ${y0});
+  transformed.x += sin(uTime * 1.3 + swPh) * .05 * swK;
+  transformed.z += cos(uTime * 1.07 + swPh) * .04 * swK;`);
+    };
+    m.needsUpdate = true;
+  });
+}
+function smTick(dt){
+  if (!SM.ready) return;
+  /* one island per frame gets its new clothes */
+  for (let i = 0; i < N; i++){ const isl = islands[i]; if (isl && isl.built && !isl.sm){ try { smIsland(isl); } catch (e) { isl.sm = isl.sm || {near: [], far: [], herb: [], small: [], pier: [], on: null}; } return; } }
+  if (!SM.swayOn){ SM.swayOn = true; try { smSway(); } catch (e) {} }
+  if (!SM.shipsOn){ SM.shipsOn = true; try { smShips(); } catch (e) {} try { smLandmarks(); } catch (e) {} }
+  for (let i = 0; i < N; i++) if (islands[i]) smLod(islands[i]);
+  /* the mirrored sky dims with the daylight */
+  const am = U.uAmb.value, ei = clamp((am.x + am.y + am.z) / 3 * 2.1, .08, 1.2);
+  if (Math.abs(ei - (SM.ei || 0)) > .02){ SM.ei = ei; for (const n in SM.mat) SM.mat[n].envMapIntensity = ei; }
+  const nk = sstep(.3, 1, nightF);
+  if (SM.mat.buoy && SM.mat.buoy.emissive && Math.abs(nk - (SM.nk || 0)) > .02){ SM.nk = nk; SM.mat.buoy.emissive.setRGB(2.5 * nk, 2.5 * nk, 2.5 * nk); }
+  for (const q of SM.buoys){ const bv = Math.hypot(camera.position.x - q.x, camera.position.z - q.z) < 460; if (q.o.visible !== bv) q.o.visible = bv; if (!bv) continue; const h = waterH(q.x, q.z); q.o.position.y = h - q.dr; q.o.rotation.x = Math.sin(T * .9 + q.ph) * .07; q.o.rotation.z = Math.cos(T * .7 + q.ph) * .07; }
+  for (const q of SM.ships){
+    let x, z, hd;
+    if (q.fix){ x = q.fix[0]; z = q.fix[1]; hd = q.fix[2]; }
+    else { q.a += q.w * dt; x = CENTER[0] + Math.cos(q.a) * q.R; z = CENTER[1] + Math.sin(q.a) * q.R; hd = q.a + (q.w > 0 ? Math.PI / 2 : -Math.PI / 2); }
+    const fx = Math.cos(hd), fz = Math.sin(hd), h0 = waterH(x, z), hb = waterH(x + fx * 7, z + fz * 7), hs = waterH(x - fx * 7, z - fz * 7);
+    q.o.position.set(x, (h0 + hb + hs) / 3 * .6 - q.dr, z);
+    /* the model's bow is +Z; a heading measured from +X turns that into a yaw of (PI/2 - hd) */
+    q.o.rotation.set(clamp((hs - hb) / 14, -.12, .12) * .6, Math.PI / 2 - hd, Math.sin(T * .5 + q.ph) * .03, 'YXZ');
+    if (q.f){ const nr = qIdx > 0 && !SM.lite && Math.hypot(camera.position.x - x, camera.position.z - z) < 240; if (q.n.visible !== nr){ q.n.visible = nr; q.f.visible = !nr; } }
+    /* a hull is solid: a boat that runs into it is eased back out along the shortest way */
+    if (mode !== 'docked'){
+      const dx = boat.x - x, dz = boat.z - z, al = clamp(dx * fx + dz * fz, -q.L, q.L), nx = dx - fx * al, nz = dz - fz * al, dd = Math.hypot(nx, nz), lim = q.W + 2.2;
+      if (dd < lim && dd > 1e-3){ const pu = (lim - dd) * Math.min(1, dt * 8); boat.x += nx / dd * pu; boat.z += nz / dd * pu; boat.v *= Math.exp(-dt * 1.5); }
+    }
+  }
+}
+/* the opening screen gets a picture of the harbour behind it (wide or tall, whichever the window is) */
+{ const im = new Image(), el = $('ld'); if (el){ im.onload = () => { el.style.setProperty('--ld-pic', 'url("' + im.src + '")'); el.classList.add('pic'); }; im.src = 'tex/hero_' + (window.innerHeight > window.innerWidth * 1.1 ? 'p' : 'l') + '.jpg'; } }
+/* the scanned shrubs and ferns: all of them on the island you are at, a thinned set on its neighbours, shrubs only beyond that.
+   Runs with or without the model pack. */
+function smVegLod(){
+  for (let i = 0; i < N; i++){
+    const isl = islands[i]; if (!isl || !isl.scanVeg) continue;
+    const d = camera.position.distanceTo(isl.grp.position) - isl.maxC, lv = d < 130 ? 2 : d < 330 ? 1 : 0, st = lv + (qIdx > 0 ? 0 : 4);
+    if (isl.scanLv === st) continue; isl.scanLv = st;
+    const k = qIdx > 0 ? 1 : .6;
+    isl.scanVeg.forEach(q => { const f = q.fern ? (lv === 2 ? 1 : lv === 1 ? .3 : 0) : (lv === 2 ? 1 : lv === 1 ? .55 : .28); q.m.count = Math.round(q.n * f * k); q.m.visible = q.m.count > 0; });
+  }
+}
+frameHooks.push(smVegLod);
+/* the pack waits a moment so the sea, the islands and the lesson data get the line first */
+if (!SM_OFF){ setTimeout(() => smLoad('tex/sm/'), 900); frameHooks.push(smTick); } else SM.dead = true;
 /* ================= shared sea: everyone who has the game open sees each other's boats ================= */
 /* presence only (nothing is stored): position, heading, hull, paint, sail, flag, wake and ship level */
 const MP = {room: null, user: null, list: [], ghosts: new Map(), names: {}, sent: '', sendT: 0, chip: null, conn: false};
